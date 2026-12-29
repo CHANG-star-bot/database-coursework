@@ -1,38 +1,42 @@
-# Database verification case study
+# 数据库验证思路
 
-## Original design reviewed
+## 1. 成绩范围和数据约束
 
-| Rule / feature | Example of expected behavior |
+成绩必须在 0～100 之间。同一学生在同一个教学任务中只能有一条成绩记录，成绩还需要关联实际存在的学生和教学任务。
+
+| 测试场景 | 预期结果 |
 | --- | --- |
-| Grade range 0–100 | 0 and 100 are valid; -1 and 101 must be rejected |
-| Student and teaching-task references | A grade cannot reference a missing student or task |
-| Composite uniqueness | One student cannot have two grade rows for the same task |
-| Credit recalculation | A grade change triggers recalculation; query student credit and compare it with the UI |
-| Account linkage | Student insertion creates a corresponding user; recount accounts and verify the relationship |
-| Administrator data-quality panel | Compare counts shown in the UI with independent SQL queries |
+| 输入 0 或 100 | 正常保存 |
+| 输入 -1 或 101 | 数据库拒绝 |
+| 重复录入同一学生同一教学任务的成绩 | 数据库拒绝 |
+| 录入不存在的学生或教学任务 | 数据库拒绝 |
 
-These cases are representative of the rules in the original course schema; they are not a newly executed test report.
+以上是根据原项目的数据库约束整理的测试思路，不是本次公开仓库重新执行的测试结果。
 
-## Personal contribution and example query patterns
+## 2. 数据查询
 
-The original data-quality panel queried the database for core table and view counts, followed by counts of student, teacher, course, grade, teaching-task and user rows. It also separated valid grades and failing grades, and displayed a joined grade view.
-
-Equivalent conceptual checks, using generic table names:
+原项目的数据质量检查页面会查询核心表、视图，以及学生、教师、课程、成绩、教学任务和账号的数量。以下是用简化表名表示的 SQL 查询示例：
 
 ```sql
+-- 成绩在正常范围内的记录数
 SELECT COUNT(*) FROM grades WHERE score BETWEEN 0 AND 100;
+
+-- 不及格记录数
 SELECT COUNT(*) FROM grades WHERE score < 60;
+
+-- 统计各个角色的账号数
 SELECT role, COUNT(*) FROM users GROUP BY role;
 ```
 
-These are illustrative names, not the original schema or real data. Checking that an account count matches a student count is not sufficient by itself to prove every student has exactly one account; a row-level relationship check is also useful.
+这里只统计账号数量还不能证明每个学生都有对应账号，需要进一步通过学生和账号之间的关联关系进行检查。
 
-## How to investigate a mismatch
+## 3. 学分与页面数据一致性
 
-1. Reproduce the UI action and note the affected record ID.
-2. Query the database directly using that ID.
-3. Check whether the corresponding trigger or constraint ran as expected.
-4. Reload the affected UI data and compare with the database.
-5. Preserve evidence and identify whether the issue is in the data, SQL or UI refresh.
+修改学生成绩后，需要判断学分是否根据成绩发生相应变化。我的验证思路是：
 
-For an interview, I would distinguish the design implemented by the team, the portions I personally worked on, and any new test that I have not yet executed.
+1. 修改前查询学生的成绩和总学分。
+2. 修改成绩，查看数据库中的总学分是否更新。
+3. 刷新页面，核对页面结果与数据库是否一致。
+4. 如果出现不一致，再检查是触发器、查询语句还是界面刷新出了问题。
+
+这个过程也是我理解数据库约束、触发器和 Java 界面之间关系的一个具体例子。

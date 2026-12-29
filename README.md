@@ -1,65 +1,68 @@
-# Student Information Management | Database Coursework
+# 数据库系统课程设计：学生教务管理系统
 
-Java Swing · JDBC · openGauss · SQL
+这是我在学校数据库系统课程中做的一个四人小组项目，主要实现学生信息、课程、教学任务、成绩和用户账号的管理。
 
-A university database course project completed by a four-person team. The system manages students, courses, teaching tasks, grades and user roles. This public portfolio documents my contribution and the database design rather than redistributing the original team submission.
+## 技术栈
 
-中文：数据库系统课程设计。这里展示系统设计、个人参与的数据库完整性与管理员数据检查，以及脱敏 SQL 示例。
+- Java Swing：实现桌面界面
+- JDBC：连接数据库，执行 SQL
+- openGauss：存储业务数据
+- SQL：建表、查询、视图、约束和触发器
 
-## My contribution
+## 我负责的部分
 
-- Worked on database integrity and administrator overview / data-quality panels.
-- Used SQL to obtain database and business-record counts, check valid grade ranges, identify failing grades and inspect student/teacher account counts.
-- Used JDBC to query openGauss and display results as metric cards and tables in the Java Swing interface.
-- Checked the grade-to-credit update path by comparing database results with the interface after a grade change.
+我主要负责数据库完整性、管理员总览以及数据质量检查这几个部分。
 
-## Database model
+在管理员总览页面，可以看到学生、教师、课程、成绩等数据的统计结果；数据质量检查页面则会进一步检查成绩范围、不及格记录以及学生和教师的账号数量等。
 
-The original database has nine core tables, business views, constraints and triggers.
+这一部分我主要需要解决的是，如何通过 SQL 查询得到正确的结果，并将它展示在 Java 界面上。比如修改一条成绩后，需要检查数据库中的学分是否通过触发器更新，以及界面中显示的结果是否一致。
+
+## 数据库设计
+
+整个项目设计了 9 张核心表，主要关系如下：
 
 ```mermaid
 erDiagram
-    DEPARTMENTS ||--o{ MAJORS : contains
-    MAJORS ||--o{ CLASSES : contains
-    CLASSES ||--o{ STUDENTS : contains
-    DEPARTMENTS ||--o{ TEACHERS : employs
-    DEPARTMENTS ||--o{ COURSES : offers
-    COURSES ||--o{ TEACHING_TASKS : scheduled_as
-    TEACHERS ||--o{ TEACHING_TASKS : teaches
-    CLASSES ||--o{ TEACHING_TASKS : attends
-    STUDENTS ||--o{ GRADES : receives
-    TEACHING_TASKS ||--o{ GRADES : records
-    STUDENTS o|--o{ USERS : linked_to
-    TEACHERS o|--o{ USERS : linked_to
+    DEPARTMENTS ||--o{ MAJORS : "包含"
+    MAJORS ||--o{ CLASSES : "包含"
+    CLASSES ||--o{ STUDENTS : "包含"
+    DEPARTMENTS ||--o{ TEACHERS : "所属"
+    DEPARTMENTS ||--o{ COURSES : "开设"
+    COURSES ||--o{ TEACHING_TASKS : "安排"
+    TEACHERS ||--o{ TEACHING_TASKS : "授课"
+    CLASSES ||--o{ TEACHING_TASKS : "上课"
+    STUDENTS ||--o{ GRADES : "成绩"
+    TEACHING_TASKS ||--o{ GRADES : "成绩"
+    STUDENTS o|--o{ USERS : "账号"
+    TEACHERS o|--o{ USERS : "账号"
 ```
 
-| Mechanism | Purpose |
+为了保证数据的正确性，项目主要使用了以下几种约束和机制：
+
+| 内容 | 作用 |
 | --- | --- |
-| Primary and foreign keys | Maintain valid relational references |
-| CHECK (grade BETWEEN 0 AND 100) | Enforce score boundaries |
-| UNIQUE (student, teaching task) | Prevent duplicate grade records |
-| Business views | Support joined grade and teaching-task queries |
-| Grade-change trigger | Recalculate student credit after grade insert, update or delete |
-| Student-insert trigger | Create a corresponding student account |
+| 主键、外键 | 保证各张表之间的数据关系正确 |
+| CHECK | 限制成绩只能在 0～100 之间 |
+| UNIQUE | 防止同一个学生在同一个教学任务中出现重复成绩 |
+| 视图 | 方便查询学生成绩、教师任务等多表数据 |
+| 成绩触发器 | 添加、修改或删除成绩后，重新计算学生学分 |
+| 学生触发器 | 新增学生时创建相应账号 |
 
-## Application architecture
+## 系统界面与数据库交互
 
-```mermaid
-flowchart LR
-    UI["Swing overview and data-quality panels"] --> JDBC["JDBC data access"]
-    JDBC --> DB["openGauss tables, views, constraints and triggers"]
-    DB --> JDBC --> UI
+```text
+Java Swing 界面
+    ↓
+JDBC 执行 SQL
+    ↓
+openGauss 数据库
+    ↓
+查询结果返回到界面
 ```
 
-The overview panel displays student, teacher, course and grade counts. The data-quality panel adds table/view counts, teaching task and account counts, grade-range checks and joined student-grade results. These are monitoring queries rather than a guarantee that all data defects are detected.
+## 项目资料
 
-## Review the work
+- [数据库验证记录与思路](docs/verification.md)
+- [SQL 约束练习示例](examples/integrity-demo.sql)
 
-- [Verification case study](docs/verification.md): how to verify database rules and UI consistency.
-- [Synthetic SQL demo](examples/integrity-demo.sql): a small, isolated exercise with invented IDs, illustrating grade constraints, foreign keys and uniqueness. It is not the original coursework SQL.
-
-The original coursework, personal records, credentials, full report and team source code are not included in this public repository. The published SQL example is a newly prepared illustrative exercise; it has not been independently run against openGauss as part of this publication.
-
-## 中文说明
-
-团队：4 人课程设计。个人参与数据库完整性、管理员概览、数据质量校验。公开版不包含原始报告、真实身份信息、连接密码或未经许可的团队源码；不将团队所有成果归为个人独立开发。
+由于这是小组课设，仓库中仅保留项目设计、我负责的内容和脱敏后的 SQL 练习示例，未上传原始课程报告、学生信息、数据库密码及完整小组源码。示例用于说明约束设计，不是原课设的完整代码，也还没有重新在 openGauss 中运行验证。
